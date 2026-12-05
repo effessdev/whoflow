@@ -1,4 +1,4 @@
-# 🛸 WHOFLOW
+# 🛸 WhoFlow
 
 **Find out who you follow on GitHub that doesn't follow you back.**
 
