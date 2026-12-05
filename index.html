@@ -944,6 +944,7 @@
             .map((u) => cardHTML(u, isOrg, false))
             .join("");
           $(bayId).classList.toggle("hidden", !parked.length);
+          if (!parked.length) $(bayId).open = false;
           $(sumId).textContent = "Cargo bay · " + parked.length + " stowed";
           $(stowedId).innerHTML = parked
             .map((u) => cardHTML(u, isOrg, true))
