@@ -185,6 +185,14 @@
   .u-card.is-org .arrow{ color:var(--cyan); }
   .org-note{ font-size:0.75rem; color:var(--text-dim); padding:4px 2px 2px; }
 
+  .toggle-head{
+    cursor:pointer; width:100%; text-align:left;
+    background:none; border:none; padding:0; font:inherit; color:inherit;
+  }
+  .chevron{ font-size:0.75rem; margin-left:8px; color:var(--text-dim); }
+  .org-divider .chevron{ color:var(--cyan); }
+  .section.is-collapsed .beam-track{ display:none; }
+
   .beam-track{
     position:relative;
     padding:10px 0 4px;
@@ -291,15 +299,38 @@
 
   <!-- RESULTS -->
   <div id="resultsWrap" class="hidden">
-    <div class="results-head">
-      <h2 id="resultsTitle">Beamed up, never beamed back</h2>
-      <span id="resultsCount"></span>
+    <div class="section" data-section="back">
+      <button class="results-head toggle-head" data-target="back" aria-expanded="true">
+        <h2 id="resultsTitle">Beamed up, never beamed back</h2>
+        <span id="resultsCount"></span>
+        <span class="chevron">▾</span>
+      </button>
+      <div class="beam-track">
+        <div class="card-list" id="cardList"></div>
+        <div class="empty-state hidden" id="emptyState">Nobody. Every signal you sent came back. Clean sky.</div>
+      </div>
     </div>
-    <div class="beam-track">
-      <div class="card-list" id="cardList"></div>
-      <div class="empty-state hidden" id="emptyState">Nobody. Every signal you sent came back. Clean sky.</div>
-      <div class="org-divider hidden" id="orgDivider"><span>organizations can't beam back</span></div>
-      <div class="card-list" id="orgList"></div>
+
+    <div class="section" data-section="reverse">
+      <button class="results-head toggle-head" data-target="reverse" aria-expanded="true">
+        <h2>Beaming at you, not beamed back</h2>
+        <span id="reverseCount"></span>
+        <span class="chevron">▾</span>
+      </button>
+      <div class="beam-track">
+        <div class="card-list" id="reverseList"></div>
+        <div class="empty-state hidden" id="reverseEmpty">Nobody waiting. You've beamed back to everyone.</div>
+      </div>
+    </div>
+
+    <div class="section" data-section="orgs">
+      <button class="org-divider toggle-head" id="orgHead" data-target="orgs" aria-expanded="true">
+        <span>organizations can't beam back</span>
+        <span class="chevron">▾</span>
+      </button>
+      <div class="beam-track">
+        <div class="card-list" id="orgList"></div>
+      </div>
     </div>
   </div>
 
@@ -342,7 +373,14 @@
 
   function getUsername(){ return localStorage.getItem(LS_USER); }
   function getLastCheck(){ const v = localStorage.getItem(LS_LAST); return v ? parseInt(v,10) : null; }
-  function getResults(){ try { return JSON.parse(localStorage.getItem(LS_RESULTS) || '[]'); } catch(e){ return []; } }
+  function getResults(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_RESULTS) || 'null');
+      if (!raw) return { notFollowingBack: [], notFollowedByMe: [] };
+      if (Array.isArray(raw)) return { notFollowingBack: raw, notFollowedByMe: [] };
+      return { notFollowingBack: raw.notFollowingBack || [], notFollowedByMe: raw.notFollowedByMe || [] };
+    } catch(e){ return { notFollowingBack: [], notFollowedByMe: [] }; }
+  }
 
   function fmtTime(ts){
     const d = new Date(ts);
@@ -368,36 +406,36 @@
   }
 
   function renderResults(){
-    const results = getResults();
-    const orgDivider = $('orgDivider');
-    const orgListEl = $('orgList');
-    if (!results.length){
-      resultsWrap.classList.toggle('hidden', !getLastCheck());
-      $('cardList').innerHTML = '';
-      orgListEl.innerHTML = '';
-      orgDivider.classList.add('hidden');
-      $('emptyState').classList.remove('hidden');
-      $('resultsCount').textContent = '';
-      return;
-    }
-    resultsWrap.classList.remove('hidden');
-    $('emptyState').classList.add('hidden');
+    const data = getResults();
+    const scanned = !!getLastCheck();
+    resultsWrap.classList.toggle('hidden', !scanned);
+    if (!scanned) return;
 
-    const users = results.filter(u => u.type !== 'Organization');
-    const orgs = results.filter(u => u.type === 'Organization');
+    const users = data.notFollowingBack.filter(u => u.type !== 'Organization');
+    const orgs = data.notFollowingBack.filter(u => u.type === 'Organization');
+    const reverse = data.notFollowedByMe;
 
     $('resultsCount').textContent = users.length + (users.length===1 ? ' account' : ' accounts');
-    $('cardList').innerHTML = users.length
-      ? users.map(u => cardHTML(u, false)).join('')
-      : '<div class="org-note">No individual accounts here. Just the organizations below.</div>';
-
-    if (orgs.length){
-      orgDivider.classList.remove('hidden');
-      orgListEl.innerHTML = orgs.map(u => cardHTML(u, true)).join('');
+    if (users.length){
+      $('cardList').innerHTML = users.map(u => cardHTML(u, false)).join('');
+      $('emptyState').classList.add('hidden');
     } else {
-      orgDivider.classList.add('hidden');
-      orgListEl.innerHTML = '';
+      $('cardList').innerHTML = '';
+      $('emptyState').classList.remove('hidden');
     }
+
+    $('reverseCount').textContent = reverse.length + (reverse.length===1 ? ' account' : ' accounts');
+    if (reverse.length){
+      $('reverseList').innerHTML = reverse.map(u => cardHTML(u, false)).join('');
+      $('reverseEmpty').classList.add('hidden');
+    } else {
+      $('reverseList').innerHTML = '';
+      $('reverseEmpty').classList.remove('hidden');
+    }
+
+    const orgSection = document.querySelector('.section[data-section="orgs"]');
+    orgSection.classList.toggle('hidden', !orgs.length);
+    $('orgList').innerHTML = orgs.length ? orgs.map(u => cardHTML(u, true)).join('') : '';
   }
 
   function updateStatusLine(){
@@ -458,12 +496,16 @@
         fetchAllPages(username, 'following'),
         fetchAllPages(username, 'followers')
       ]);
+      const followingLogins = new Set(following.map(u => u.login.toLowerCase()));
       const followerLogins = new Set(followers.map(u => u.login.toLowerCase()));
       const notFollowingBack = following
         .filter(u => !followerLogins.has(u.login.toLowerCase()))
         .map(u => ({ login:u.login, avatar_url:u.avatar_url, html_url:u.html_url, type:u.type }));
+      const notFollowedByMe = followers
+        .filter(u => !followingLogins.has(u.login.toLowerCase()))
+        .map(u => ({ login:u.login, avatar_url:u.avatar_url, html_url:u.html_url, type:u.type }));
 
-      localStorage.setItem(LS_RESULTS, JSON.stringify(notFollowingBack));
+      localStorage.setItem(LS_RESULTS, JSON.stringify({ notFollowingBack, notFollowedByMe }));
       localStorage.setItem(LS_LAST, Date.now().toString());
       renderResults();
       updateStatusLine();
@@ -546,7 +588,35 @@
     initUI();
   });
 
+  const LS_COLLAPSED = 'ufollow:collapsed';
+  function getCollapsedState(){ try { return JSON.parse(localStorage.getItem(LS_COLLAPSED) || '{}'); } catch(e){ return {}; } }
+  function setCollapsedState(state){ localStorage.setItem(LS_COLLAPSED, JSON.stringify(state)); }
+
+  function applyCollapsedUI(){
+    const state = getCollapsedState();
+    document.querySelectorAll('.section[data-section]').forEach(section => {
+      const key = section.dataset.section;
+      const collapsed = !!state[key];
+      section.classList.toggle('is-collapsed', collapsed);
+      const btn = section.querySelector('.toggle-head');
+      const chevron = section.querySelector('.chevron');
+      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (chevron) chevron.textContent = collapsed ? '▸' : '▾';
+    });
+  }
+
+  document.querySelectorAll('.toggle-head').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.target;
+      const state = getCollapsedState();
+      state[key] = !state[key];
+      setCollapsedState(state);
+      applyCollapsedUI();
+    });
+  });
+
   initUI();
+  applyCollapsedUI();
 })();
 </script>
 </body>
