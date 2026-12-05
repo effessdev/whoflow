@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>WhoFlow | Find Who Doesn't Follow You Back on GitHub</title>
+    <title>WHOFLOW | Find Who Doesn't Follow You Back on GitHub</title>
     <meta
       name="description"
-      content="WhoFlow checks your GitHub following list and shows exactly who you follow that doesn't follow you back. Results are cached on your device and refreshed at most once an hour, so you never hit GitHub's API rate limit."
+      content="WHOFLOW checks your GitHub following list and shows exactly who you follow that doesn't follow you back. Results are cached on your device and refreshed at most once an hour, so you never hit GitHub's API rate limit."
     />
     <meta
       name="keywords"
@@ -21,18 +21,18 @@
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
-      content="WhoFlow | Find Who Doesn't Follow You Back on GitHub"
+      content="WHOFLOW | Find Who Doesn't Follow You Back on GitHub"
     />
     <meta
       property="og:description"
       content="A one-click check for GitHub accounts you follow that never followed back. No sign-in, no server — everything runs and stays in your browser."
     />
     <meta property="og:url" content="https://github.com/effessdev/whoflow" />
-    <meta property="og:site_name" content="WhoFlow" />
+    <meta property="og:site_name" content="WHOFLOW" />
     <meta name="twitter:card" content="summary" />
     <meta
       name="twitter:title"
-      content="WhoFlow | Find Who Doesn't Follow You Back on GitHub"
+      content="WHOFLOW | Find Who Doesn't Follow You Back on GitHub"
     />
     <meta
       name="twitter:description"
@@ -507,7 +507,7 @@
   <body>
     <div class="wrap">
       <div class="hero">
-        <h1>WhoFlow</h1>
+        <h1>WHOFLOW</h1>
         <p>Everyone you beam up should beam back.</p>
       </div>
 
@@ -537,7 +537,16 @@
             stroke="#7c8c3f"
             stroke-width="2"
           />
-          <path d="M190 58 Q 215 72 190 92 Q 165 72 190 58 Z" fill="#060703" />
+          <clipPath id="domeClip"><circle cx="190" cy="91" r="26" /></clipPath>
+          <image
+            href="nyaomaru.png"
+            x="164"
+            y="65"
+            width="52"
+            height="52"
+            preserveAspectRatio="xMidYMid slice"
+            clip-path="url(#domeClip)"
+          />
           <ellipse
             cx="190"
             cy="132"
@@ -594,7 +603,7 @@
           <button class="primary" id="lockBtn">Lock in &amp; scan</button>
         </div>
         <p class="helptext">
-          Once locked, this is the only account WhoFlow watches on this device.
+          Once locked, this is the only account WHOFLOW watches on this device.
           Changing it later takes a deliberate release — see below.
         </p>
         <p class="error-text hidden" id="setupError"></p>
@@ -630,7 +639,7 @@
 
         <p class="helptext">
           GitHub's public API allows 60 unauthenticated requests an hour.
-          WhoFlow re-scans at most once per hour on its own. While the beam is
+          WHOFLOW re-scans at most once per hour on its own. While the beam is
           recharging you can overcharge it for an instant scan, but it takes a
           deliberate confirmation — inconvenient on purpose, so you don't burn
           through the rate limit by accident.
@@ -741,7 +750,7 @@
     </div>
 
     <footer>
-      WhoFlow reads only public GitHub data. Nothing ever leaves this browser.
+      WHOFLOW reads only public GitHub data. Nothing ever leaves this browser.
       <div class="credit-line">
         Built by
         <a
