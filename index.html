@@ -1009,6 +1009,8 @@
           const scanBtn = $("scanBtn"),
             spinner = $("scanSpinner"),
             errEl = $("scanError");
+          localStorage.removeItem(LS_STOWED);
+          renderResults();
           scanBtn.disabled = true;
           spinner.classList.remove("hidden");
           errEl.classList.add("hidden");
