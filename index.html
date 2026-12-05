@@ -487,6 +487,27 @@
         gap: 10px;
         justify-content: flex-end;
       }
+      .modal .secret-code-line {
+        margin: 14px 0 10px;
+        color: var(--text);
+        font-size: 0.78rem;
+      }
+      .modal #forceSecretCode {
+        display: block;
+        margin-top: 6px;
+        padding: 10px;
+        border: 1px solid rgba(217, 236, 84, 0.35);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--glow);
+        font-family: "Space Mono", monospace;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-align: center;
+        user-select: none;
+        -webkit-user-select: none;
+      }
 
       .hidden {
         display: none !important;
@@ -763,19 +784,23 @@
         <p>
           Firing before the beam has recharged burns through GitHub's
           60-requests-an-hour limit faster and can get this device throttled.
-          Type <b>OVERCHARGE</b> below to confirm — this isn't meant to be easy.
+          Enter the launch cipher below.
+        </p>
+        <p class="secret-code-line">
+          Launch cipher: <code id="forceSecretCode"></code>
         </p>
         <input
           type="text"
           id="forceConfirmInput"
-          placeholder="Type OVERCHARGE"
+          placeholder="Enter the launch cipher"
           autocomplete="off"
-          autocapitalize="off"
+          autocapitalize="characters"
           autocorrect="off"
           spellcheck="false"
           data-lpignore="true"
           data-1p-ignore
           data-form-type="other"
+          style="text-transform: uppercase; text-align: center"
         />
         <div class="modal-actions">
           <button class="ghost" id="forceCancel">Cancel</button>
@@ -1175,14 +1200,32 @@
 
         // --- Force an early scan (slightly hard, on purpose) ---
         const forceModal = $("forceModal");
+        let forceSecretCode = "";
+
+        function createLaunchCipher() {
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+          const groups = [];
+          for (let i = 0; i < 4; i++) {
+            let group = "";
+            for (let j = 0; j < 4; j++) {
+              group += alphabet[Math.floor(Math.random() * alphabet.length)];
+            }
+            groups.push(group);
+          }
+          return groups.join("-");
+        }
+
         $("forceScanBtn").addEventListener("click", () => {
+          forceSecretCode = createLaunchCipher();
+          $("forceSecretCode").textContent = forceSecretCode;
           forceModal.classList.remove("hidden");
           $("forceConfirmInput").value = "";
           $("forceConfirm").disabled = true;
           $("forceConfirmInput").focus();
         });
         $("forceConfirmInput").addEventListener("input", (e) => {
-          $("forceConfirm").disabled = e.target.value !== "OVERCHARGE";
+          e.target.value = e.target.value.toUpperCase();
+          $("forceConfirm").disabled = e.target.value !== forceSecretCode;
         });
         $("forceCancel").addEventListener("click", () =>
           forceModal.classList.add("hidden"),
