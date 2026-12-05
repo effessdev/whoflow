@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>WHOFLOW — Find Who Doesn't Follow You Back on GitHub</title>
+<title>WHOFLOW | Find Who Doesn't Follow You Back on GitHub</title>
 <meta name="description" content="WHOFLOW checks your GitHub following list and shows exactly who you follow that doesn't follow you back. Results are cached on your device and refreshed at most once an hour, so you never hit GitHub's API rate limit.">
 <meta name="keywords" content="github unfollowers, who doesn't follow me back github, github follow checker, github following tracker, non followers github, github follower audit, mutual followers github, whoflow">
 <meta name="author" content="EffessDev">
 <link rel="canonical" href="https://github.com/effessdev/whoflow">
 <meta name="theme-color" content="#d9ec54">
 <meta property="og:type" content="website">
-<meta property="og:title" content="WHOFLOW — Find Who Doesn't Follow You Back on GitHub">
+<meta property="og:title" content="WHOFLOW | Find Who Doesn't Follow You Back on GitHub">
 <meta property="og:description" content="A one-click check for GitHub accounts you follow that never followed back. No sign-in, no server — everything runs and stays in your browser.">
 <meta property="og:url" content="https://github.com/effessdev/whoflow">
 <meta property="og:site_name" content="WHOFLOW">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="WHOFLOW — Find Who Doesn't Follow You Back on GitHub">
+<meta name="twitter:title" content="WHOFLOW | Find Who Doesn't Follow You Back on GitHub">
 <meta name="twitter:description" content="Check your GitHub following list for accounts that don't follow back — cached locally, rescanned at most once an hour.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,6 +170,21 @@
   .results-head h2{ font-size:1.15rem; margin:0; color:var(--text); }
   .results-head span{ font-size:0.8rem; color:var(--text-dim); }
 
+  .org-divider{
+    display:flex; align-items:center; gap:10px;
+    margin:22px 0 10px;
+    font-size:0.72rem; color:var(--cyan);
+  }
+  .org-divider::before, .org-divider::after{
+    content:''; flex:1; height:1px;
+    background:repeating-linear-gradient(90deg, var(--cyan) 0 6px, transparent 6px 12px);
+    opacity:0.5;
+  }
+  .u-card.is-org{ border-color:rgba(82,217,226,0.35); }
+  .u-card.is-org img{ border-color:var(--cyan); }
+  .u-card.is-org .arrow{ color:var(--cyan); }
+  .org-note{ font-size:0.75rem; color:var(--text-dim); padding:4px 2px 2px; }
+
   .beam-track{
     position:relative;
     padding:10px 0 4px;
@@ -283,6 +298,8 @@
     <div class="beam-track">
       <div class="card-list" id="cardList"></div>
       <div class="empty-state hidden" id="emptyState">Nobody. Every signal you sent came back. Clean sky.</div>
+      <div class="org-divider hidden" id="orgDivider"><span>organizations can't beam back</span></div>
+      <div class="card-list" id="orgList"></div>
     </div>
   </div>
 
@@ -340,25 +357,47 @@
 
   let countdownTimer = null;
 
+  function cardHTML(u, isOrg){
+    return `
+      <a class="u-card${isOrg ? ' is-org' : ''}" href="${u.html_url}" target="_blank" rel="noopener noreferrer">
+        <img src="${u.avatar_url}&s=76" alt="">
+        <span class="login">@${u.login}</span>
+        <span class="arrow">${isOrg ? '🛰️ no beam' : 'view ↗'}</span>
+      </a>
+    `;
+  }
+
   function renderResults(){
     const results = getResults();
+    const orgDivider = $('orgDivider');
+    const orgListEl = $('orgList');
     if (!results.length){
       resultsWrap.classList.toggle('hidden', !getLastCheck());
       $('cardList').innerHTML = '';
+      orgListEl.innerHTML = '';
+      orgDivider.classList.add('hidden');
       $('emptyState').classList.remove('hidden');
       $('resultsCount').textContent = '';
       return;
     }
     resultsWrap.classList.remove('hidden');
     $('emptyState').classList.add('hidden');
-    $('resultsCount').textContent = results.length + (results.length===1 ? ' account' : ' accounts');
-    $('cardList').innerHTML = results.map(u => `
-      <a class="u-card" href="${u.html_url}" target="_blank" rel="noopener noreferrer">
-        <img src="${u.avatar_url}&s=76" alt="">
-        <span class="login">@${u.login}</span>
-        <span class="arrow">view ↗</span>
-      </a>
-    `).join('');
+
+    const users = results.filter(u => u.type !== 'Organization');
+    const orgs = results.filter(u => u.type === 'Organization');
+
+    $('resultsCount').textContent = users.length + (users.length===1 ? ' account' : ' accounts');
+    $('cardList').innerHTML = users.length
+      ? users.map(u => cardHTML(u, false)).join('')
+      : '<div class="org-note">No individual accounts here. Just the organizations below.</div>';
+
+    if (orgs.length){
+      orgDivider.classList.remove('hidden');
+      orgListEl.innerHTML = orgs.map(u => cardHTML(u, true)).join('');
+    } else {
+      orgDivider.classList.add('hidden');
+      orgListEl.innerHTML = '';
+    }
   }
 
   function updateStatusLine(){
@@ -422,7 +461,7 @@
       const followerLogins = new Set(followers.map(u => u.login.toLowerCase()));
       const notFollowingBack = following
         .filter(u => !followerLogins.has(u.login.toLowerCase()))
-        .map(u => ({ login:u.login, avatar_url:u.avatar_url, html_url:u.html_url }));
+        .map(u => ({ login:u.login, avatar_url:u.avatar_url, html_url:u.html_url, type:u.type }));
 
       localStorage.setItem(LS_RESULTS, JSON.stringify(notFollowingBack));
       localStorage.setItem(LS_LAST, Date.now().toString());
