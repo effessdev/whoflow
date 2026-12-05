@@ -185,13 +185,8 @@
   .u-card.is-org .arrow{ color:var(--cyan); }
   .org-note{ font-size:0.75rem; color:var(--text-dim); padding:4px 2px 2px; }
 
-  .toggle-head{
-    cursor:pointer; width:100%; text-align:left;
-    background:none; border:none; padding:0; font:inherit; color:inherit;
-  }
-  .chevron{ font-size:0.75rem; margin-left:8px; color:var(--text-dim); }
-  .org-divider .chevron{ color:var(--cyan); }
-  .section.is-collapsed .beam-track{ display:none; }
+  .force-row{ margin-top:10px; }
+  button.ghost.warn{ border-color:rgba(226,113,92,0.4); color:var(--danger); }
 
   .beam-track{
     position:relative;
@@ -272,7 +267,7 @@
   <div id="setup" class="panel hidden">
     <label for="usernameInput">GitHub username to track</label>
     <div class="user-row">
-      <input type="text" id="usernameInput" placeholder="octocat" autocomplete="off" spellcheck="false">
+    <input type="text" id="usernameInput" placeholder="octocat" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
       <button class="primary" id="lockBtn">Lock in &amp; scan</button>
     </div>
     <p class="helptext">Once locked, this is the only account WHOFLOW watches on this device. Changing it later takes a deliberate release — see below.</p>
@@ -294,44 +289,35 @@
     </div>
     <p class="error-text hidden" id="scanError"></p>
 
-    <p class="helptext">GitHub's public API allows 60 unauthenticated requests an hour. WHOFLOW re-scans at most once per hour, with no way to force an early refresh — this keeps your device from getting throttled.</p>
+    <div class="force-row hidden" id="forceRow">
+      <button class="ghost warn" id="forceScanBtn">Force an early scan</button>
+    </div>
+
+    <p class="helptext">GitHub's public API allows 60 unauthenticated requests an hour. WHOFLOW re-scans at most once per hour on its own. You can force an early scan while the beam is recharging, but it takes a deliberate confirmation — it's made inconvenient on purpose, so you don't burn through the rate limit by accident.</p>
   </div>
 
   <!-- RESULTS -->
   <div id="resultsWrap" class="hidden">
-    <div class="section" data-section="back">
-      <button class="results-head toggle-head" data-target="back" aria-expanded="true">
-        <h2 id="resultsTitle">Beamed up, never beamed back</h2>
-        <span id="resultsCount"></span>
-        <span class="chevron">▾</span>
-      </button>
-      <div class="beam-track">
-        <div class="card-list" id="cardList"></div>
-        <div class="empty-state hidden" id="emptyState">Nobody. Every signal you sent came back. Clean sky.</div>
-      </div>
+    <div class="results-head">
+      <h2 id="resultsTitle">Beamed up, never beamed back</h2>
+      <span id="resultsCount"></span>
+    </div>
+    <div class="beam-track">
+      <div class="card-list" id="cardList"></div>
+      <div class="empty-state hidden" id="emptyState">Nobody. Every signal you sent came back. Clean sky.</div>
     </div>
 
-    <div class="section" data-section="reverse">
-      <button class="results-head toggle-head" data-target="reverse" aria-expanded="true">
-        <h2>Beaming at you, not beamed back</h2>
-        <span id="reverseCount"></span>
-        <span class="chevron">▾</span>
-      </button>
-      <div class="beam-track">
-        <div class="card-list" id="reverseList"></div>
-        <div class="empty-state hidden" id="reverseEmpty">Nobody waiting. You've beamed back to everyone.</div>
-      </div>
+    <div class="results-head">
+      <h2>Beaming at you, not beamed back</h2>
+      <span id="reverseCount"></span>
+    </div>
+    <div class="beam-track">
+      <div class="card-list" id="reverseList"></div>
+      <div class="empty-state hidden" id="reverseEmpty">Nobody waiting. You've beamed back to everyone.</div>
     </div>
 
-    <div class="section" data-section="orgs">
-      <button class="org-divider toggle-head" id="orgHead" data-target="orgs" aria-expanded="true">
-        <span>organizations can't beam back</span>
-        <span class="chevron">▾</span>
-      </button>
-      <div class="beam-track">
-        <div class="card-list" id="orgList"></div>
-      </div>
-    </div>
+    <div class="org-divider hidden" id="orgDivider"><span>organizations can't beam back</span></div>
+    <div class="card-list" id="orgList"></div>
   </div>
 
 </div>
@@ -341,10 +327,23 @@
   <div class="modal">
     <h3>Release this abduction?</h3>
     <p>This clears the tracked username and every cached result on this device. Type <b>RELEASE</b> below to confirm — this can't be undone by accident.</p>
-    <input type="text" id="releaseConfirmInput" placeholder="Type RELEASE" autocomplete="off" spellcheck="false">
+    <input type="text" id="releaseConfirmInput" placeholder="Type RELEASE" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
     <div class="modal-actions">
       <button class="ghost" id="releaseCancel">Cancel</button>
       <button class="danger" id="releaseConfirm" disabled>Release for good</button>
+    </div>
+  </div>
+</div>
+
+<!-- FORCE SCAN CONFIRM MODAL -->
+<div class="modal-backdrop hidden" id="forceModal">
+  <div class="modal">
+    <h3>Force an early scan?</h3>
+    <p>Scanning before the hour's up eats into GitHub's 60-requests-an-hour limit faster, and can get this device throttled. Type <b>OVERRIDE</b> below to confirm — this isn't meant to be easy.</p>
+    <input type="text" id="forceConfirmInput" placeholder="Type OVERRIDE" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+    <div class="modal-actions">
+      <button class="ghost" id="forceCancel">Cancel</button>
+      <button class="danger" id="forceConfirm" disabled>Scan anyway</button>
     </div>
   </div>
 </div>
@@ -433,21 +432,27 @@
       $('reverseEmpty').classList.remove('hidden');
     }
 
-    const orgSection = document.querySelector('.section[data-section="orgs"]');
-    orgSection.classList.toggle('hidden', !orgs.length);
-    $('orgList').innerHTML = orgs.length ? orgs.map(u => cardHTML(u, true)).join('') : '';
+    if (orgs.length){
+      $('orgDivider').classList.remove('hidden');
+      $('orgList').innerHTML = orgs.map(u => cardHTML(u, true)).join('');
+    } else {
+      $('orgDivider').classList.add('hidden');
+      $('orgList').innerHTML = '';
+    }
   }
 
   function updateStatusLine(){
     const last = getLastCheck();
     const line = $('statusLine');
     const scanBtn = $('scanBtn');
+    const forceRow = $('forceRow');
     if (countdownTimer) clearInterval(countdownTimer);
 
     if (!last){
       line.textContent = 'Never scanned yet.';
       scanBtn.disabled = false;
       scanBtn.textContent = 'Scan the sky';
+      forceRow.classList.add('hidden');
       return;
     }
 
@@ -458,11 +463,13 @@
         line.innerHTML = 'Last scan: ' + fmtTime(last) + ' — ready for another pass.';
         scanBtn.disabled = false;
         scanBtn.textContent = 'Scan the sky';
+        forceRow.classList.add('hidden');
         if (countdownTimer) clearInterval(countdownTimer);
       } else {
         line.innerHTML = 'Last scan: ' + fmtTime(last) + '. Next scan opens in <span class="countdown">' + fmtCountdown(remaining) + '</span>.';
         scanBtn.disabled = true;
         scanBtn.textContent = 'Recharging the beam…';
+        forceRow.classList.remove('hidden');
       }
     };
     tick();
@@ -588,35 +595,25 @@
     initUI();
   });
 
-  const LS_COLLAPSED = 'ufollow:collapsed';
-  function getCollapsedState(){ try { return JSON.parse(localStorage.getItem(LS_COLLAPSED) || '{}'); } catch(e){ return {}; } }
-  function setCollapsedState(state){ localStorage.setItem(LS_COLLAPSED, JSON.stringify(state)); }
-
-  function applyCollapsedUI(){
-    const state = getCollapsedState();
-    document.querySelectorAll('.section[data-section]').forEach(section => {
-      const key = section.dataset.section;
-      const collapsed = !!state[key];
-      section.classList.toggle('is-collapsed', collapsed);
-      const btn = section.querySelector('.toggle-head');
-      const chevron = section.querySelector('.chevron');
-      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      if (chevron) chevron.textContent = collapsed ? '▸' : '▾';
-    });
-  }
-
-  document.querySelectorAll('.toggle-head').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.target;
-      const state = getCollapsedState();
-      state[key] = !state[key];
-      setCollapsedState(state);
-      applyCollapsedUI();
-    });
+  // --- Force an early scan (slightly hard, on purpose) ---
+  const forceModal = $('forceModal');
+  $('forceScanBtn').addEventListener('click', () => {
+    forceModal.classList.remove('hidden');
+    $('forceConfirmInput').value = '';
+    $('forceConfirm').disabled = true;
+    $('forceConfirmInput').focus();
+  });
+  $('forceConfirmInput').addEventListener('input', (e) => {
+    $('forceConfirm').disabled = e.target.value !== 'OVERRIDE';
+  });
+  $('forceCancel').addEventListener('click', () => forceModal.classList.add('hidden'));
+  $('forceConfirm').addEventListener('click', () => {
+    forceModal.classList.add('hidden');
+    const username = getUsername();
+    if (username) runScan(username);
   });
 
   initUI();
-  applyCollapsedUI();
 })();
 </script>
 </body>
