@@ -544,19 +544,26 @@
         padding: 10px 14px;
         text-decoration: none;
         color: var(--text);
+        min-width: 0;
       }
       .u-card img {
         width: 38px;
         height: 38px;
         border-radius: 50%;
         border: 2px solid var(--glow-dim);
+        flex: 0 0 auto;
       }
       .u-card .login {
+        min-width: 0;
+        flex: 1;
         font-weight: 700;
+        word-break: break-all;
+        overflow-wrap: anywhere;
       }
       .u-card .arrow {
         margin-left: auto;
         white-space: nowrap;
+        flex: 0 0 auto;
         color: var(--text-dim);
         font-size: 0.78rem;
       }
