@@ -448,9 +448,15 @@
         border: 1px solid rgba(217, 236, 84, 0.12);
         border-radius: 10px;
         padding: 10px 14px;
-        text-decoration: none;
         color: var(--text);
         min-width: 0;
+      }
+      .u-card .login {
+        min-width: 0;
+        flex: 1;
+      }
+      .u-card:hover {
+        background: rgba(217, 236, 84, 0.06);
       }
       .u-card img {
         width: 38px;
@@ -459,19 +465,41 @@
         border: 2px solid var(--glow-dim);
         flex: 0 0 auto;
       }
-      .u-card .login {
+      .u-card .login-wrap {
         min-width: 0;
         flex: 1;
+      }
+      .u-card .login {
         font-weight: 700;
         word-break: break-all;
         overflow-wrap: anywhere;
+        color: var(--text);
+        text-decoration: none;
       }
-      .u-card .arrow {
-        margin-left: auto;
-        white-space: nowrap;
-        flex: 0 0 auto;
+      .u-card .login:hover {
+        color: var(--glow);
+      }
+      button.dismiss {
+        background: transparent;
+        border: none;
         color: var(--text-dim);
-        font-size: 0.78rem;
+        cursor: pointer;
+        padding: 6px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        margin-left: auto;
+        transition: background-color 0.15s ease;
+      }
+      button.dismiss:hover {
+        background: rgba(226, 113, 92, 0.15);
+        color: var(--danger);
+      }
+      button.dismiss svg {
+        width: 18px;
+        height: 18px;
       }
     </style>
   </head>
@@ -804,11 +832,15 @@
 
         function cardHTML(u, isOrg) {
           return `
-      <a class="u-card${isOrg ? " is-org" : ""}" href="${u.html_url}" target="_blank" rel="noopener noreferrer">
+      <div class="u-card${isOrg ? " is-org" : ""}">
         <img src="${u.avatar_url}&s=76" alt="">
-        <span class="login">@${u.login}</span>
-        <span class="arrow">${isOrg ? "🛰️ no beam" : "view ↗"}</span>
-      </a>
+        <span class="login-wrap"><a class="login" href="${u.html_url}" target="_blank" rel="noopener noreferrer">@${u.login}</a></span>
+        <button class="dismiss" data-login="${u.login}" title="Remove from list">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     `;
         }
 
@@ -817,19 +849,45 @@
           return items.length;
         }
 
+        function getDismissed() {
+          try {
+            return new Set(
+              JSON.parse(localStorage.getItem("ufollow:dismissed") || "[]"),
+            );
+          } catch (e) {
+            return new Set();
+          }
+        }
+        function saveDismissed(set) {
+          localStorage.setItem("ufollow:dismissed", JSON.stringify([...set]));
+        }
+        function dismissUser(login) {
+          const set = getDismissed();
+          set.add(login.toLowerCase());
+          saveDismissed(set);
+          renderResults();
+        }
+
         function renderResults() {
           const data = getResults();
+          const dismissed = getDismissed();
           const scanned = !!getLastCheck();
           resultsWrap.classList.toggle("hidden", !scanned);
           if (!scanned) return;
 
           const users = data.notFollowingBack.filter(
-            (u) => u.type !== "Organization",
+            (u) =>
+              u.type !== "Organization" &&
+              !dismissed.has(u.login.toLowerCase()),
           );
           const orgs = data.notFollowingBack.filter(
-            (u) => u.type === "Organization",
+            (u) =>
+              u.type === "Organization" &&
+              !dismissed.has(u.login.toLowerCase()),
           );
-          const reverse = data.notFollowedByMe;
+          const reverse = data.notFollowedByMe.filter(
+            (u) => !dismissed.has(u.login.toLowerCase()),
+          );
 
           const nUsers = fillSection("cardList", users, false);
           $("resultsCount").textContent =
@@ -844,6 +902,11 @@
           $("orgDivider").classList.toggle("hidden", !orgs.length);
           fillSection("orgList", orgs, true);
         }
+
+        resultsWrap.addEventListener("click", (e) => {
+          const btn = e.target.closest("button.dismiss");
+          if (btn) dismissUser(btn.dataset.login);
+        });
 
         function updateStatusLine() {
           const last = getLastCheck();
@@ -911,6 +974,7 @@
           const scanBtn = $("scanBtn"),
             spinner = $("scanSpinner"),
             errEl = $("scanError");
+          localStorage.removeItem("ufollow:dismissed");
           renderResults();
           scanBtn.disabled = true;
           spinner.classList.remove("hidden");
@@ -1031,7 +1095,6 @@
           localStorage.removeItem(LS_USER);
           localStorage.removeItem(LS_LAST);
           localStorage.removeItem(LS_RESULTS);
-          localStorage.removeItem(LS_STOWED);
           modal.classList.add("hidden");
           $("usernameInput").value = "";
           initUI();
