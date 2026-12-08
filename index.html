@@ -322,15 +322,7 @@
         );
         opacity: 0.5;
       }
-      .u-card.is-org {
-        border-color: rgba(82, 217, 226, 0.35);
-      }
-      .u-card.is-org img {
-        border-color: var(--cyan);
-      }
-      .u-card.is-org .arrow {
-        color: var(--cyan);
-      }
+
       .org-note {
         font-size: 0.75rem;
         color: var(--text-dim);
@@ -352,94 +344,6 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-      }
-      .u-row {
-        display: flex;
-        align-items: stretch;
-        gap: 8px;
-      }
-      .u-row .u-card {
-        flex: 1;
-        min-width: 0;
-      }
-      button.stow {
-        background: transparent;
-        color: var(--glow);
-        border: 1px solid rgba(217, 236, 84, 0.3);
-        font-size: 0.74rem;
-        padding: 0 12px;
-        border-radius: 10px;
-        white-space: nowrap;
-      }
-      button.stow:hover {
-        background: rgba(217, 236, 84, 0.1);
-      }
-      button.stow.undo {
-        color: var(--text-dim);
-        border-color: rgba(255, 255, 255, 0.14);
-      }
-      .bay {
-        margin-top: 12px;
-        overflow: hidden;
-        border: 1px solid rgba(217, 236, 84, 0.22);
-        border-radius: 12px;
-        background: transparent;
-        box-shadow: none;
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      .bay summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-height: 48px;
-        cursor: pointer;
-        font-size: 0.75rem;
-        color: var(--text-dim);
-        font-family: "Baloo 2", sans-serif;
-        font-weight: 700;
-        letter-spacing: 0.6px;
-        padding: 8px 10px 8px 12px;
-        background: var(--surface-2);
-        list-style: none;
-      }
-      .bay summary::-webkit-details-marker {
-        display: none;
-      }
-      .bay summary::after {
-        content: "";
-        flex: 0 0 22px;
-        width: 22px;
-        height: 22px;
-        margin-left: 12px;
-        background-color: var(--glow);
-        -webkit-mask: url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/chevron-down.svg")
-          center / contain no-repeat;
-        mask: url("https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/icons/chevron-down.svg")
-          center / contain no-repeat;
-        transform-origin: center;
-        transition:
-          transform 0.18s ease,
-          background-color 0.18s ease;
-      }
-      .bay[open] summary {
-        border-bottom: 1px solid rgba(217, 236, 84, 0.16);
-      }
-      .bay[open] summary::after {
-        background-color: var(--glow);
-        transform: rotate(180deg);
-      }
-      .bay .card-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin: 10px;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        opacity: 1;
       }
 
       .empty-state {
@@ -725,19 +629,10 @@
             Nobody. Every signal you sent came back. Clean sky.
           </div>
         </div>
-        <details class="bay hidden" id="mainBay">
-          <summary id="mainBaySum"></summary>
-          <div class="card-list" id="mainStowed"></div>
-        </details>
-
         <div class="org-divider hidden" id="orgDivider">
           <span>organizations can't beam back</span>
         </div>
         <div class="card-list" id="orgList"></div>
-        <details class="bay hidden" id="orgBay">
-          <summary id="orgBaySum"></summary>
-          <div class="card-list" id="orgStowed"></div>
-        </details>
 
         <div class="results-head">
           <h2>Beaming at you, not beamed back</h2>
@@ -749,10 +644,6 @@
             Nobody waiting. You've beamed back to everyone.
           </div>
         </div>
-        <details class="bay hidden" id="reverseBay">
-          <summary id="reverseBaySum"></summary>
-          <div class="card-list" id="reverseStowed"></div>
-        </details>
       </div>
     </div>
 
@@ -861,7 +752,7 @@
         const LS_USER = "ufollow:username";
         const LS_LAST = "ufollow:lastCheck";
         const LS_RESULTS = "ufollow:results";
-        const LS_STOWED = "ufollow:stowed";
+
         const HOUR_MS = 60 * 60 * 1000;
 
         const $ = (id) => document.getElementById(id);
@@ -891,25 +782,6 @@
           }
         }
 
-        function getStowed() {
-          try {
-            return new Set(JSON.parse(localStorage.getItem(LS_STOWED) || "[]"));
-          } catch (e) {
-            return new Set();
-          }
-        }
-        function saveStowed(set) {
-          localStorage.setItem(LS_STOWED, JSON.stringify([...set]));
-        }
-        function toggleStow(login) {
-          const set = getStowed(),
-            k = login.toLowerCase();
-          if (set.has(k)) set.delete(k);
-          else set.add(k);
-          saveStowed(set);
-          renderResults();
-        }
-
         function fmtTime(ts) {
           const d = new Date(ts);
           return d.toLocaleString(undefined, {
@@ -930,35 +802,19 @@
 
         let countdownTimer = null;
 
-        function cardHTML(u, isOrg, isStowed) {
+        function cardHTML(u, isOrg) {
           return `
-      <div class="u-row">
-        <a class="u-card${isOrg ? " is-org" : ""}" href="${u.html_url}" target="_blank" rel="noopener noreferrer">
-          <img src="${u.avatar_url}&s=76" alt="">
-          <span class="login">@${u.login}</span>
-          <span class="arrow">${isOrg ? "🛰️ no beam" : "view ↗"}</span>
-        </a>
-        <button class="stow${isStowed ? " undo" : ""}" data-login="${u.login}" title="${isStowed ? "Beam back into the open sky" : "Stow in the cargo bay"}">${isStowed ? "↩ release" : "📦 stow"}</button>
-      </div>
+      <a class="u-card${isOrg ? " is-org" : ""}" href="${u.html_url}" target="_blank" rel="noopener noreferrer">
+        <img src="${u.avatar_url}&s=76" alt="">
+        <span class="login">@${u.login}</span>
+        <span class="arrow">${isOrg ? "🛰️ no beam" : "view ↗"}</span>
+      </a>
     `;
         }
 
-        function fillSection(listId, bayId, sumId, stowedId, items, isOrg) {
-          const stowed = getStowed();
-          const active = items.filter(
-            (u) => !stowed.has(u.login.toLowerCase()),
-          );
-          const parked = items.filter((u) => stowed.has(u.login.toLowerCase()));
-          $(listId).innerHTML = active
-            .map((u) => cardHTML(u, isOrg, false))
-            .join("");
-          $(bayId).classList.toggle("hidden", !parked.length);
-          if (!parked.length) $(bayId).open = false;
-          $(sumId).textContent = "Cargo bay · " + parked.length + " stowed";
-          $(stowedId).innerHTML = parked
-            .map((u) => cardHTML(u, isOrg, true))
-            .join("");
-          return active.length;
+        function fillSection(listId, items, isOrg) {
+          $(listId).innerHTML = items.map((u) => cardHTML(u, isOrg)).join("");
+          return items.length;
         }
 
         function renderResults() {
@@ -975,45 +831,19 @@
           );
           const reverse = data.notFollowedByMe;
 
-          const nUsers = fillSection(
-            "cardList",
-            "mainBay",
-            "mainBaySum",
-            "mainStowed",
-            users,
-            false,
-          );
+          const nUsers = fillSection("cardList", users, false);
           $("resultsCount").textContent =
             nUsers + (nUsers === 1 ? " account" : " accounts");
           $("emptyState").classList.toggle("hidden", users.length > 0);
 
-          const nRev = fillSection(
-            "reverseList",
-            "reverseBay",
-            "reverseBaySum",
-            "reverseStowed",
-            reverse,
-            false,
-          );
+          const nRev = fillSection("reverseList", reverse, false);
           $("reverseCount").textContent =
             nRev + (nRev === 1 ? " account" : " accounts");
           $("reverseEmpty").classList.toggle("hidden", reverse.length > 0);
 
           $("orgDivider").classList.toggle("hidden", !orgs.length);
-          fillSection(
-            "orgList",
-            "orgBay",
-            "orgBaySum",
-            "orgStowed",
-            orgs,
-            true,
-          );
+          fillSection("orgList", orgs, true);
         }
-
-        resultsWrap.addEventListener("click", (e) => {
-          const btn = e.target.closest("button.stow");
-          if (btn) toggleStow(btn.dataset.login);
-        });
 
         function updateStatusLine() {
           const last = getLastCheck();
@@ -1081,7 +911,6 @@
           const scanBtn = $("scanBtn"),
             spinner = $("scanSpinner"),
             errEl = $("scanError");
-          localStorage.removeItem(LS_STOWED);
           renderResults();
           scanBtn.disabled = true;
           spinner.classList.remove("hidden");
