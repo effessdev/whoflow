@@ -59,6 +59,7 @@
         --text: #edf0df;
         --text-dim: #9aa184;
         --danger: #e2715c;
+        --border: rgba(217, 236, 84, 0.14);
         color-scheme: dark;
       }
       @media (prefers-color-scheme: dark) {
@@ -172,7 +173,7 @@
       /* ---------- Cards ---------- */
       .panel {
         background: var(--surface);
-        border: 1px solid rgba(217, 236, 84, 0.14);
+        border: 1px solid var(--border);
         border-radius: 14px;
         padding: 20px;
         margin-top: 18px;
@@ -248,12 +249,6 @@
         cursor: default;
       }
 
-      .helptext {
-        font-size: 0.75rem;
-        color: var(--text-dim);
-        margin-top: 10px;
-        line-height: 1.5;
-      }
       .error-text {
         font-size: 0.85rem;
         color: var(--danger);
@@ -349,6 +344,9 @@
       .empty-state {
         text-align: center;
         padding: 22px 10px;
+        background-color: var(--surface);
+        border-radius: 1rem;
+        border: 1px solid var(--border);
         color: var(--text-dim);
         font-size: 0.9rem;
         line-height: 1.6;
@@ -621,28 +619,23 @@
           style="
             margin-top: 14px;
             display: flex;
+            flex-direction: column;
             gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
+            align-items: stretch;
           "
         >
           <button class="primary" id="scanBtn">Scan the sky</button>
           <button class="ghost warn hidden" id="forceScanBtn">
             ⚡ Overcharge beam
           </button>
-          <span id="scanSpinner" class="helptext hidden"
+          <span
+            id="scanSpinner"
+            class="helptext hidden"
+            style="text-align: center"
             >Beaming up your lists…</span
           >
         </div>
         <p class="error-text hidden" id="scanError"></p>
-
-        <p class="helptext">
-          GitHub's public API allows 60 unauthenticated requests an hour.
-          WhoFlow re-scans at most once per hour on its own. While the beam is
-          recharging you can overcharge it for an instant scan, but it takes a
-          deliberate confirmation — inconvenient on purpose, so you don't burn
-          through the rate limit by accident.
-        </p>
       </div>
 
       <!-- RESULTS -->
