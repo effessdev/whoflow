@@ -445,6 +445,9 @@ footer .credit-line {
 .u-card .login:hover {
   color: var(--glow);
 }
+.u-card .login:focus {
+  color: var(--glow-dim);
+}
 button.dismiss {
   background: transparent;
   border: none;
