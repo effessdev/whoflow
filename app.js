@@ -2,13 +2,18 @@
   const LS_USER = "ufollow:username";
   const LS_LAST = "ufollow:lastCheck";
   const LS_RESULTS = "ufollow:results";
+  const LS_CHARGES = "ufollow:charges";
+  const LS_ANCHOR = "ufollow:chargeAnchor";
 
-  const HOUR_MS = 60 * 60 * 1000;
+  const CHARGE_MS = 20 * 60 * 1000;
+  const MAX_CHARGES = 3;
 
   const $ = (id) => document.getElementById(id);
   const setup = $("setup"),
     main = $("main"),
-    resultsWrap = $("resultsWrap");
+    resultsWrap = $("resultsWrap"),
+    battery = $("battery"),
+    batteryEta = $("batteryEta");
 
   function getUsername() {
     return localStorage.getItem(LS_USER);
@@ -17,6 +22,84 @@
     const v = localStorage.getItem(LS_LAST);
     return v ? parseInt(v, 10) : null;
   }
+
+  function getCharges() {
+    const v = localStorage.getItem(LS_CHARGES);
+    return v === null ? MAX_CHARGES : parseInt(v, 10);
+  }
+  function setCharges(n) {
+    localStorage.setItem(LS_CHARGES, String(n));
+  }
+  function getAnchor() {
+    const v = localStorage.getItem(LS_ANCHOR);
+    if (v === null) {
+      const now = Date.now();
+      localStorage.setItem(LS_ANCHOR, String(now));
+      return now;
+    }
+    return parseInt(v, 10);
+  }
+  function setAnchor(ts) {
+    localStorage.setItem(LS_ANCHOR, String(ts));
+  }
+
+  // Settles accrued charge progress against elapsed time, caps at MAX_CHARGES,
+  // and keeps the anchor pinned to "now" whenever the battery is full so that
+  // spending a charge starts a fresh 20-minute countdown toward the next one.
+  function settleCharges() {
+    let charges = getCharges();
+    let anchor = getAnchor();
+    if (charges < MAX_CHARGES) {
+      const now = Date.now();
+      const elapsed = now - anchor;
+      const gained = Math.floor(elapsed / CHARGE_MS);
+      if (gained > 0) {
+        charges = Math.min(MAX_CHARGES, charges + gained);
+        anchor = anchor + gained * CHARGE_MS;
+        setCharges(charges);
+        setAnchor(anchor);
+      }
+    }
+    if (charges >= MAX_CHARGES) {
+      anchor = Date.now();
+      setAnchor(anchor);
+    }
+    const msToNext =
+      charges >= MAX_CHARGES ? null : CHARGE_MS - (Date.now() - anchor);
+    return { charges, msToNext };
+  }
+
+  function consumeCharge() {
+    const { charges } = settleCharges();
+    if (charges <= 0) return false;
+    setCharges(charges - 1);
+    return true;
+  }
+
+  function overcharge() {
+    const { charges } = settleCharges();
+    setCharges(Math.min(MAX_CHARGES, charges + 1));
+  }
+
+  function renderBattery() {
+    if (!battery) return MAX_CHARGES;
+    const { charges, msToNext } = settleCharges();
+    const cells = battery.querySelectorAll(".cell");
+    cells.forEach((cell, i) => {
+      cell.classList.toggle("filled", i < charges);
+    });
+    const full = charges >= MAX_CHARGES;
+    battery.title = full
+      ? "Beam battery full — " + MAX_CHARGES + "/" + MAX_CHARGES
+      : charges + "/" + MAX_CHARGES + " beam charges";
+    if (batteryEta) {
+      batteryEta.textContent = full
+        ? "Full charge"
+        : "+1 in " + fmtCountdown(msToNext);
+    }
+    return charges;
+  }
+
   function getResults() {
     try {
       const raw = JSON.parse(localStorage.getItem(LS_RESULTS) || "null");
@@ -133,31 +216,16 @@
     const forceRow = $("forceScanBtn");
     if (countdownTimer) clearInterval(countdownTimer);
 
-    if (!last) {
-      line.textContent = "Never scanned yet.";
-      scanBtn.disabled = false;
-      scanBtn.textContent = "Scan the sky";
-      forceRow.classList.add("hidden");
-      return;
-    }
-
     const tick = () => {
-      const elapsed = Date.now() - last;
-      const remaining = HOUR_MS - elapsed;
-      if (remaining <= 0) {
-        line.innerHTML =
-          "Last scan: " + fmtTime(last) + " — ready for another pass.";
+      line.textContent = last
+        ? "Last scan: " + fmtTime(last)
+        : "Never scanned yet.";
+      const charges = renderBattery();
+      if (charges > 0) {
         scanBtn.disabled = false;
         scanBtn.textContent = "Scan the sky";
         forceRow.classList.add("hidden");
-        if (countdownTimer) clearInterval(countdownTimer);
       } else {
-        line.innerHTML =
-          "Last scan: " +
-          fmtTime(last) +
-          '. Next scan opens in <span class="countdown">' +
-          fmtCountdown(remaining) +
-          "</span>.";
         scanBtn.disabled = true;
         scanBtn.textContent = "Recharging the beam…";
         forceRow.classList.remove("hidden");
@@ -192,6 +260,10 @@
     const scanBtn = $("scanBtn"),
       spinner = $("scanSpinner"),
       errEl = $("scanError");
+    if (!consumeCharge()) {
+      renderBattery();
+      return;
+    }
     localStorage.removeItem("ufollow:dismissed");
     renderResults();
     scanBtn.disabled = true;
@@ -282,6 +354,8 @@
     localStorage.setItem(LS_USER, val);
     localStorage.removeItem(LS_LAST);
     localStorage.removeItem(LS_RESULTS);
+    localStorage.removeItem(LS_CHARGES);
+    localStorage.removeItem(LS_ANCHOR);
     showMainFor(val);
     runScan(val);
   });
@@ -313,6 +387,8 @@
     localStorage.removeItem(LS_USER);
     localStorage.removeItem(LS_LAST);
     localStorage.removeItem(LS_RESULTS);
+    localStorage.removeItem(LS_CHARGES);
+    localStorage.removeItem(LS_ANCHOR);
     modal.classList.add("hidden");
     $("usernameInput").value = "";
     initUI();
@@ -352,8 +428,8 @@
   );
   $("forceConfirm").addEventListener("click", () => {
     forceModal.classList.add("hidden");
-    const username = getUsername();
-    if (username) runScan(username);
+    overcharge();
+    updateStatusLine();
   });
 
   initUI();

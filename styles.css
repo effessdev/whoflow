@@ -221,13 +221,65 @@ button.danger:disabled {
   color: var(--glow);
 }
 
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
 .status-line {
   font-size: 0.82rem;
   color: var(--text-dim);
-  margin-top: 14px;
+  flex: 1 0 100%;
+  margin-top: 6px;
 }
 .status-line .countdown {
   color: var(--cyan);
+}
+
+/* beam battery */
+.battery {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  width: 46px;
+  height: 22px;
+  padding: 3px;
+  border: 2px solid var(--glow-dim);
+  border-radius: 4px;
+  background: var(--surface-2);
+  flex: 0 0 auto;
+  margin-right: 4px;
+}
+.battery::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 9px;
+  border-radius: 0 2px 2px 0;
+  background: var(--glow-dim);
+}
+.battery .cell {
+  flex: 1;
+  border-radius: 1px;
+  background: rgba(217, 236, 84, 0.08);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.battery .cell.filled {
+  background: var(--glow);
+  box-shadow: 0 0 6px rgba(217, 236, 84, 0.6);
+}
+.battery-eta {
+  font-size: 0.78rem;
+  color: var(--cyan);
+  flex: 0 0 auto;
 }
 
 /* scan controls (moved from inline styles) */
