@@ -357,7 +357,6 @@
     localStorage.removeItem(LS_CHARGES);
     localStorage.removeItem(LS_ANCHOR);
     showMainFor(val);
-    runScan(val);
   });
   $("usernameInput").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("lockBtn").click();
